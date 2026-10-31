@@ -1,5 +1,7 @@
 # tailor-resume
 
+> Factory: harness OpenCode or Claude Code, router `poteto-skill` (`/poteto-mode` in Claude). Flow: `new-feature` → `evidence-driven-testing` (fail first, then pass) → PR with evidence. Prose: `unslop`. Forbidden: commit to `main`, `--force`, merge without explicit request. Everything below still applies. Reply to Felipe in pt-BR.
+
 Gerador de currículos tailored + ATS-friendly (Markdown → PDF). Modo único: completo.
 
 ## Ordem de leitura (sempre, antes de qualquer geração)
