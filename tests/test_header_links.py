@@ -1,4 +1,4 @@
-"""Header contacts must be clickable links in the generated PDF.
+"""Header contacts must be clickable, look like links, and the phone opens WhatsApp.
 
 Run: python3 tests/test_header_links.py
 """
@@ -22,7 +22,7 @@ Built ASP.NET and Node.js apps for Chess.com; shipped v2.0 in 2021 – 2022. Dem
 """
 
 EXPECTED = {
-    "tel:+5511900000000",
+    "https://wa.me/5511900000000",
     "mailto:alex.silva@example.com",
     "https://linkedin.com/in/alexsilva",
     "https://alexsilva.dev",
@@ -40,6 +40,15 @@ def links(pdf: Path) -> set:
     return found
 
 
+def link_text_is_styled(pdf: Path) -> bool:
+    """Link text is drawn in the link color and underlined."""
+    content = PdfReader(str(pdf)).pages[0].get_contents().get_data().decode("latin-1")
+    return LINK_RGB in content and " l S" in content.replace("\n", " ")
+
+
+LINK_RGB = "0 .2 .6 rg"
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         md, pdf = Path(tmp, "r.md"), Path(tmp, "r.pdf")
@@ -47,9 +56,10 @@ def main() -> int:
         subprocess.run([sys.executable, str(ROOT / "scripts/md_resume_to_pdf.py"), str(md), str(pdf)],
                        check=True, capture_output=True)
         got = links(pdf)
+        styled = link_text_is_styled(pdf)
     missing, extra = EXPECTED - got, got - EXPECTED
-    if missing or extra:
-        print(f"FAIL missing={sorted(missing)} unexpected={sorted(extra)}")
+    if missing or extra or not styled:
+        print(f"FAIL missing={sorted(missing)} unexpected={sorted(extra)} styled={styled}")
         return 1
     print(f"PASS {len(got)} links: {sorted(got)}")
     return 0

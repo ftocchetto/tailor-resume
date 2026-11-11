@@ -49,7 +49,7 @@ Sem `descricao_vaga`: análise fica genérica — avisar. Sem métricas por expe
 
 - Cabeçalhos padrão: `Summary`, `Experience`, `Education`, `Skills`, `Certifications` (ou equivalentes PT). Nada criativo.
 - Coluna única, bullets `-` só para conquistas, PDF textual (não imagem), filename começando com `<Nome>_<Sobrenome>_` (ver Naming).
-- Contatos do cabeçalho viram links clicáveis no PDF automaticamente: email, telefone com `+DDI`, `linkedin.com/in/...` e portfólio (domínio em minúsculas). Escrever sem markdown de link.
+- Contatos do cabeçalho viram links clicáveis no PDF automaticamente: email, telefone com `+DDI` (abre conversa no WhatsApp via wa.me), `linkedin.com/in/...` e portfólio (domínio em minúsculas), em azul e sublinhados. Escrever sem markdown de link.
 - Cabeçalho de cada experiência (cargo, empresa, datas) em linha própria, em negrito e **sem** `-`: `**Cargo | Empresa | Mmm AAAA – Mmm AAAA**` (ou `### Cargo | Empresa | datas`). Nunca `- Cargo, Empresa — datas`: vira bullet no PDF e se mistura com as conquistas.
 - Mercado `brasil`: otimizar para ranqueamento Gupy/Vagas.com (aderência semântica + eliminatórios + progressão). Mercado `gringa`: Greenhouse/Workday/Lever (keywords exatas + parsing limpo).
 - Recalcular score estimado pós-mudanças.

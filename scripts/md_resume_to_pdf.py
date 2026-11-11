@@ -70,7 +70,8 @@ def find_links(line: str) -> List[Tuple[int, int, str]]:
         spans.append((m.start(), m.end(), "mailto:" + m.group()))
     for m in PHONE_RE.finditer(line):
         if free(m.start(), m.end()):
-            spans.append((m.start(), m.end(), "tel:+" + re.sub(r"\D", "", m.group())))
+            # Phones open a WhatsApp chat (wa.me takes digits only, with country code).
+            spans.append((m.start(), m.end(), "https://wa.me/" + re.sub(r"\D", "", m.group())))
     for m in URL_RE.finditer(line):
         if free(m.start(), m.end()):
             url = m.group().rstrip(".")
@@ -79,13 +80,32 @@ def find_links(line: str) -> List[Tuple[int, int, str]]:
     return sorted(spans)
 
 
+LINK_COLOR = (0, 0.2, 0.6)
+
+
 def draw_line(c: canvas.Canvas, x: float, y: float, line: str, font: str, size: float) -> None:
-    """Draw a line and make any contact in it clickable."""
-    c.drawString(x, y, line)
-    for start, end, uri in find_links(line):
+    """Draw a line; contacts in it are blue, underlined and clickable."""
+    found = find_links(line)
+    if not found:
+        c.drawString(x, y, line)
+        return
+    pos = 0
+    for start, end, uri in found + [(len(line), len(line), "")]:
+        if start > pos:
+            c.drawString(x + stringWidth(line[:pos], font, size), y, line[pos:start])
+        if not uri:
+            break
         x0 = x + stringWidth(line[:start], font, size)
         x1 = x + stringWidth(line[:end], font, size)
+        c.saveState()
+        c.setFillColorRGB(*LINK_COLOR)
+        c.setStrokeColorRGB(*LINK_COLOR)
+        c.setLineWidth(0.5)
+        c.drawString(x0, y, line[start:end])
+        c.line(x0, y - 1.2, x1, y - 1.2)
+        c.restoreState()
         c.linkURL(uri, (x0, y - size * 0.25, x1, y + size), relative=0, thickness=0)
+        pos = end
 
 
 def wrap_text(text: str, font_name: str, font_size: float, max_width: float) -> List[str]:
