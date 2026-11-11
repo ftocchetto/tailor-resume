@@ -28,6 +28,19 @@ from reportlab.pdfgen import canvas
 
 MD_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
 
+# A bullet that is really an experience header ("- Role, Company — Jan 2020 – Present")
+# must not render with a "-". Detected by a trailing date range.
+_DATE = r"(?:[A-Za-zÀ-ÿ]{3,}\.?\s+(?:de\s+)?)?\d{4}"
+_END = r"(?:" + _DATE + r"|Present|Presente|atual|Atual|Current)"
+DATE_RANGE_END_RE = re.compile(r"[|—,·]\s*" + _DATE + r"\s*[–—-]\s*" + _END + r"\s*$")
+
+
+def is_job_header(text: str) -> bool:
+    t = text.strip()
+    if t.startswith("**") and t.endswith("**"):
+        return True
+    return bool(DATE_RANGE_END_RE.search(strip_md(t))) and len(strip_md(t)) <= 140
+
 
 def strip_md(s: str) -> str:
     s = s.rstrip("\n")
@@ -94,11 +107,13 @@ def parse_blocks(md_lines: Iterable[str]) -> List[Block]:
             continue
 
         if line.startswith("- "):
-            blocks.append(Block("bullet", strip_md(line[2:].strip())))
+            item = line[2:].strip()
+            kind = "job" if is_job_header(item) else "bullet"
+            blocks.append(Block(kind, strip_md(item)))
             continue
 
-        # Job/header lines are bolded in the source (e.g., **Role** | Company | Dates)
-        if line.lstrip().startswith("**") and "|" in line:
+        # Job/header lines are bolded in the source (e.g., **Role | Company | Dates**)
+        if line.lstrip().startswith("**") and ("|" in line or is_job_header(line)):
             blocks.append(Block("job", strip_md(line.strip())))
             continue
 
@@ -228,8 +243,13 @@ def render_pdf(md_path: Path, pdf_path: Path) -> None:
     h2_leading = h2_size + 2.0
     name_leading = name_size + 3.0
 
-    for b in blocks:
+    for i, b in enumerate(blocks):
         needed = block_height(b, content_w, body)
+        # Keep section and experience headers with the line that follows them.
+        if b.kind in ("h2", "job"):
+            nxt = next((n for n in blocks[i + 1:] if n.kind != "spacer"), None)
+            if nxt is not None:
+                needed += block_height(nxt, content_w, body)
         if y - needed < margin:
             c.showPage()
             y = page_h - margin
