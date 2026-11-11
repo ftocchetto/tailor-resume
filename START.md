@@ -48,7 +48,9 @@ Sem `descricao_vaga`: análise fica genérica — avisar. Sem métricas por expe
 ## 5. Etapa 3 — Validar ATS
 
 - Cabeçalhos padrão: `Summary`, `Experience`, `Education`, `Skills`, `Certifications` (ou equivalentes PT). Nada criativo.
-- Coluna única, bullets `-`, PDF textual (não imagem), filename `Nome_Sobrenome_Resume.pdf`.
+- Coluna única, bullets `-` só para conquistas, PDF textual (não imagem), filename começando com `<Nome>_<Sobrenome>_` (ver Naming).
+- Contatos do cabeçalho viram links clicáveis no PDF automaticamente: email, telefone com `+DDI` (abre conversa no WhatsApp via wa.me), `linkedin.com/in/...` e portfólio (domínio em minúsculas), em azul e sublinhados. Escrever sem markdown de link.
+- Cabeçalho de cada experiência (cargo, empresa, datas) em linha própria, em negrito e **sem** `-`: `**Cargo | Empresa | Mmm AAAA – Mmm AAAA**` (ou `### Cargo | Empresa | datas`). Nunca `- Cargo, Empresa — datas`: vira bullet no PDF e se mistura com as conquistas.
 - Mercado `brasil`: otimizar para ranqueamento Gupy/Vagas.com (aderência semântica + eliminatórios + progressão). Mercado `gringa`: Greenhouse/Workday/Lever (keywords exatas + parsing limpo).
 - Recalcular score estimado pós-mudanças.
 
@@ -81,7 +83,7 @@ Gerar só se a pessoa pedir ou se a vaga exigir. Mesmas fontes de fatos do curr�
 7. Formato: começar com `# Nome` e uma linha de contato; depois parágrafos simples. Gerar `md` + `pdf` com o mesmo script:
 
 ```bash
-python3 scripts/md_resume_to_pdf.py "out/<Empresa>_<Cargo>_CoverLetter_<PT|EN>.md" "out/<Empresa>_<Cargo>_CoverLetter_<PT|EN>.pdf"
+python3 scripts/md_resume_to_pdf.py "out/<Nome>_<Sobrenome>_<Empresa>_<Cargo>_CoverLetter_<PT|EN>.md" "out/<Nome>_<Sobrenome>_<Empresa>_<Cargo>_CoverLetter_<PT|EN>.pdf"
 ```
 
 ## Checklist final (antes de entregar)
@@ -93,10 +95,11 @@ python3 scripts/md_resume_to_pdf.py "out/<Empresa>_<Cargo>_CoverLetter_<PT|EN>.m
 - [ ] Resumo com 5–8 keywords P1, sem primeira pessoa?
 - [ ] Bullets ação+escopo+resultado, ~50% com métrica real?
 - [ ] ATS-safe (coluna única, headers padrão, sem tabela/ícone/foto)?
-- [ ] `md` + `pdf` gerados em `out/` com naming correto?
+- [ ] `md` + `pdf` gerados em `out/` com naming correto (começa com `Nome_Sobrenome_`)?
+- [ ] Cabeçalhos de experiência sem `-` (negrito, linha própria)?
 - [ ] Nada inventado?
 - [ ] Cover letter (se pedida): gancho específico, 2–3 provas com métrica real, nenhum fato profissional fora do currículo, `md` + `pdf`?
 
 ## Naming
 
-`out/<Empresa>_<Cargo>_<PT|EN>.md` + `.pdf`. Iterações: `_v2`, `_v3` (vale também para CoverLetter). Cover letter: `out/<Empresa>_<Cargo>_CoverLetter_<PT|EN>.md` + `.pdf`. Vaga sem empresa clara: `out/<id>_<Cargo>_<PT|EN>.md`.
+`out/<Nome>_<Sobrenome>_<Empresa>_<Cargo>_<PT|EN>.md` + `.pdf`. Sempre começar com o nome da pessoa candidata no formato `Nome_Sobrenome` (primeiro nome + último sobrenome, sem acentos, sem espaços; ex.: `Marcio_Martins_GovTech_SeniorProductDesigner_EN.pdf`). Iterações: `_v2`, `_v3` (vale também para CoverLetter). Cover letter: `out/<Nome>_<Sobrenome>_<Empresa>_<Cargo>_CoverLetter_<PT|EN>.md` + `.pdf`. Vaga sem empresa clara: `out/<Nome>_<Sobrenome>_<id>_<Cargo>_<PT|EN>.md`.

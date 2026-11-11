@@ -15,8 +15,10 @@ Gerador de currículos tailored + ATS-friendly (Markdown → PDF). Modo único: 
 
 - Veracidade absoluta: nunca inventar cargo, empresa, data, métrica, tecnologia, certificação ou idioma.
 - Idioma final = idioma da vaga.
-- Saída sempre dupla: `out/<Empresa>_<Cargo>_<PT|EN>.md` + `.pdf` via `scripts/md_resume_to_pdf.py`. Nunca entregar só o `.md`.
-- Cover letter só quando pedida: seguir `START.md` seção 8, salvar `out/<Empresa>_<Cargo>_CoverLetter_<PT|EN>.md` + `.pdf`.
+- Saída sempre dupla: `out/<Nome>_<Sobrenome>_<Empresa>_<Cargo>_<PT|EN>.md` + `.pdf` via `scripts/md_resume_to_pdf.py`. Nunca entregar só o `.md`.
+- Cover letter só quando pedida: seguir `START.md` seção 8, salvar `out/<Nome>_<Sobrenome>_<Empresa>_<Cargo>_CoverLetter_<PT|EN>.md` + `.pdf`.
+- Arquivos sempre começam com o nome da pessoa: `Nome_Sobrenome_` (sem acentos).
+- Cabeçalho de experiência (cargo, empresa, datas) em negrito e sem `-`; `-` só nas conquistas abaixo dele.
 - Todo output vem com: match score (alvo 80%+), keywords faltantes/adicionadas e check de requisitos eliminatórios.
 - 1 página preferencial, ATS-safe: sem tabelas, colunas, ícones, fotos, emojis. Cabeçalhos padrão. Cover letter: 1 página, 250–350 palavras, sem bullets.
 - Nunca sobrescrever arquivos em `out/`; iterar com sufixo `_v2`, `_v3`.
@@ -26,6 +28,7 @@ Gerador de currículos tailored + ATS-friendly (Markdown → PDF). Modo único: 
 ```bash
 pip install -r requirements.txt
 python3 scripts/md_resume_to_pdf.py "out/ARQUIVO.md" "out/ARQUIVO.pdf"
+python3 tests/test_header_links.py   # contatos do cabeçalho clicáveis
 ```
 
 ## Privacidade (repo público)

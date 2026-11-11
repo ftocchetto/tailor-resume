@@ -28,11 +28,84 @@ from reportlab.pdfgen import canvas
 
 MD_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
 
+# A bullet that is really an experience header ("- Role, Company — Jan 2020 – Present")
+# must not render with a "-". Detected by a trailing date range.
+_DATE = r"(?:[A-Za-zÀ-ÿ]{3,}\.?\s+(?:de\s+)?)?\d{4}"
+_END = r"(?:" + _DATE + r"|Present|Presente|atual|Atual|Current)"
+DATE_RANGE_END_RE = re.compile(r"[|—,·]\s*" + _DATE + r"\s*[–—-]\s*" + _END + r"\s*$")
+
+
+def is_job_header(text: str) -> bool:
+    t = text.strip()
+    if t.startswith("**") and t.endswith("**"):
+        return True
+    return bool(DATE_RANGE_END_RE.search(strip_md(t))) and len(strip_md(t)) <= 140
+
 
 def strip_md(s: str) -> str:
     s = s.rstrip("\n")
     s = MD_BOLD_RE.sub(r"\1", s)
     return s
+
+
+# Contacts that become clickable in the PDF: email, phone, web addresses.
+EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+PHONE_RE = re.compile(r"\+\d[\d\s().-]{7,}\d")
+# Lowercase domains only, so "ASP.NET" or "Node.js" never turn into links.
+URL_RE = re.compile(
+    r"(?<![\w.@/])(?:https?://)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*"
+    r"\.(?:com|me|io|dev|net|org|br|co|app|design|xyz|site|page|link)"
+    r"(?:\.[a-z]{2})?(?:/[^\s|,;)]*)?(?!\w|\.\w)"
+)
+
+
+def find_links(line: str) -> List[Tuple[int, int, str]]:
+    """Return (start, end, uri) for each email, phone or URL in a line."""
+    spans: List[Tuple[int, int, str]] = []
+
+    def free(a: int, b: int) -> bool:
+        return all(b <= s or a >= e for s, e, _ in spans)
+
+    for m in EMAIL_RE.finditer(line):
+        spans.append((m.start(), m.end(), "mailto:" + m.group()))
+    for m in PHONE_RE.finditer(line):
+        if free(m.start(), m.end()):
+            # Phones open a WhatsApp chat (wa.me takes digits only, with country code).
+            spans.append((m.start(), m.end(), "https://wa.me/" + re.sub(r"\D", "", m.group())))
+    for m in URL_RE.finditer(line):
+        if free(m.start(), m.end()):
+            url = m.group().rstrip(".")
+            uri = url if url.startswith("http") else "https://" + url
+            spans.append((m.start(), m.start() + len(url), uri))
+    return sorted(spans)
+
+
+LINK_COLOR = (0, 0.2, 0.6)
+
+
+def draw_line(c: canvas.Canvas, x: float, y: float, line: str, font: str, size: float) -> None:
+    """Draw a line; contacts in it are blue, underlined and clickable."""
+    found = find_links(line)
+    if not found:
+        c.drawString(x, y, line)
+        return
+    pos = 0
+    for start, end, uri in found + [(len(line), len(line), "")]:
+        if start > pos:
+            c.drawString(x + stringWidth(line[:pos], font, size), y, line[pos:start])
+        if not uri:
+            break
+        x0 = x + stringWidth(line[:start], font, size)
+        x1 = x + stringWidth(line[:end], font, size)
+        c.saveState()
+        c.setFillColorRGB(*LINK_COLOR)
+        c.setStrokeColorRGB(*LINK_COLOR)
+        c.setLineWidth(0.5)
+        c.drawString(x0, y, line[start:end])
+        c.line(x0, y - 1.2, x1, y - 1.2)
+        c.restoreState()
+        c.linkURL(uri, (x0, y - size * 0.25, x1, y + size), relative=0, thickness=0)
+        pos = end
 
 
 def wrap_text(text: str, font_name: str, font_size: float, max_width: float) -> List[str]:
@@ -94,11 +167,13 @@ def parse_blocks(md_lines: Iterable[str]) -> List[Block]:
             continue
 
         if line.startswith("- "):
-            blocks.append(Block("bullet", strip_md(line[2:].strip())))
+            item = line[2:].strip()
+            kind = "job" if is_job_header(item) else "bullet"
+            blocks.append(Block(kind, strip_md(item)))
             continue
 
-        # Job/header lines are bolded in the source (e.g., **Role** | Company | Dates)
-        if line.lstrip().startswith("**") and "|" in line:
+        # Job/header lines are bolded in the source (e.g., **Role | Company | Dates**)
+        if line.lstrip().startswith("**") and ("|" in line or is_job_header(line)):
             blocks.append(Block("job", strip_md(line.strip())))
             continue
 
@@ -228,8 +303,13 @@ def render_pdf(md_path: Path, pdf_path: Path) -> None:
     h2_leading = h2_size + 2.0
     name_leading = name_size + 3.0
 
-    for b in blocks:
+    for i, b in enumerate(blocks):
         needed = block_height(b, content_w, body)
+        # Keep section and experience headers with the line that follows them.
+        if b.kind in ("h2", "job"):
+            nxt = next((n for n in blocks[i + 1:] if n.kind != "spacer"), None)
+            if nxt is not None:
+                needed += block_height(nxt, content_w, body)
         if y - needed < margin:
             c.showPage()
             y = page_h - margin
@@ -269,14 +349,14 @@ def render_pdf(md_path: Path, pdf_path: Path) -> None:
             c.drawString(margin, y - body, "-")
             x = margin + bullet_indent
             for i, line in enumerate(wrap_text(b.text, "Helvetica", body, content_w - bullet_indent)):
-                c.drawString(x, y - body, line)
+                draw_line(c, x, y - body, line, "Helvetica", body)
                 y -= tight_leading
             continue
 
         # para
         c.setFont("Helvetica", body)
         for line in wrap_text(b.text, "Helvetica", body, content_w):
-            c.drawString(margin, y - body, line)
+            draw_line(c, margin, y - body, line, "Helvetica", body)
             y -= para_leading
 
     c.showPage()
