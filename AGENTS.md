@@ -28,6 +28,7 @@ Gerador de currículos tailored + ATS-friendly (Markdown → PDF). Modo único: 
 ```bash
 pip install -r requirements.txt
 python3 scripts/md_resume_to_pdf.py "out/ARQUIVO.md" "out/ARQUIVO.pdf"
+python3 tests/test_header_links.py   # contatos do cabeçalho clicáveis
 ```
 
 ## Privacidade (repo público)

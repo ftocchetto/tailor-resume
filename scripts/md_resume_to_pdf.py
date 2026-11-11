@@ -48,6 +48,46 @@ def strip_md(s: str) -> str:
     return s
 
 
+# Contacts that become clickable in the PDF: email, phone, web addresses.
+EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+PHONE_RE = re.compile(r"\+\d[\d\s().-]{7,}\d")
+# Lowercase domains only, so "ASP.NET" or "Node.js" never turn into links.
+URL_RE = re.compile(
+    r"(?<![\w.@/])(?:https?://)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*"
+    r"\.(?:com|me|io|dev|net|org|br|co|app|design|xyz|site|page|link)"
+    r"(?:\.[a-z]{2})?(?:/[^\s|,;)]*)?(?!\w|\.\w)"
+)
+
+
+def find_links(line: str) -> List[Tuple[int, int, str]]:
+    """Return (start, end, uri) for each email, phone or URL in a line."""
+    spans: List[Tuple[int, int, str]] = []
+
+    def free(a: int, b: int) -> bool:
+        return all(b <= s or a >= e for s, e, _ in spans)
+
+    for m in EMAIL_RE.finditer(line):
+        spans.append((m.start(), m.end(), "mailto:" + m.group()))
+    for m in PHONE_RE.finditer(line):
+        if free(m.start(), m.end()):
+            spans.append((m.start(), m.end(), "tel:+" + re.sub(r"\D", "", m.group())))
+    for m in URL_RE.finditer(line):
+        if free(m.start(), m.end()):
+            url = m.group().rstrip(".")
+            uri = url if url.startswith("http") else "https://" + url
+            spans.append((m.start(), m.start() + len(url), uri))
+    return sorted(spans)
+
+
+def draw_line(c: canvas.Canvas, x: float, y: float, line: str, font: str, size: float) -> None:
+    """Draw a line and make any contact in it clickable."""
+    c.drawString(x, y, line)
+    for start, end, uri in find_links(line):
+        x0 = x + stringWidth(line[:start], font, size)
+        x1 = x + stringWidth(line[:end], font, size)
+        c.linkURL(uri, (x0, y - size * 0.25, x1, y + size), relative=0, thickness=0)
+
+
 def wrap_text(text: str, font_name: str, font_size: float, max_width: float) -> List[str]:
     """Greedy word wrap using reportlab stringWidth."""
     text = text.strip()
@@ -289,14 +329,14 @@ def render_pdf(md_path: Path, pdf_path: Path) -> None:
             c.drawString(margin, y - body, "-")
             x = margin + bullet_indent
             for i, line in enumerate(wrap_text(b.text, "Helvetica", body, content_w - bullet_indent)):
-                c.drawString(x, y - body, line)
+                draw_line(c, x, y - body, line, "Helvetica", body)
                 y -= tight_leading
             continue
 
         # para
         c.setFont("Helvetica", body)
         for line in wrap_text(b.text, "Helvetica", body, content_w):
-            c.drawString(margin, y - body, line)
+            draw_line(c, margin, y - body, line, "Helvetica", body)
             y -= para_leading
 
     c.showPage()
