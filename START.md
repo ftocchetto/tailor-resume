@@ -37,7 +37,7 @@ Sem `descricao_vaga`: análise fica genérica — avisar. Sem métricas por expe
 ## 4. Etapa 2 — Reescrever
 
 1. Reconstruir integralmente; não fazer edição superficial. Manter todos os cargos e formações (só remover se a pessoa pedir).
-2. Resumo profissional, 3–4 linhas: posicionamento (sem o tempo total de experiência — regra dele em 2026-11-23) + top skills da vaga + proposta de valor. Incluir 5–8 keywords P1 aqui.
+2. Resumo profissional, 3–4 linhas: posicionamento (sem o tempo total de experiência — regra do Felipe em 2026-11-23) + top skills da vaga + proposta de valor. Incluir 5–8 keywords P1 aqui.
 3. Experiências em ordem reversa, 3–5 bullets cada (4–6 na mais relevante). Formato: **verbo de ação + o quê + como/escopo + resultado**. Mais aderente = mais espaço e bullets primeiro.
 4. Skills agrupadas por categoria, com termos exatos da vaga. Sigla + termo por extenso quando útil (`OKRs (Objectives and Key Results)`).
 5. Datas: PT por extenso (`Janeiro de 2020 – Dezembro de 2021`), EN `Jan 2020 – Dec 2021`. Reduz erro de parser.
@@ -81,7 +81,7 @@ Gerar só se a pessoa pedir ou se a vaga exigir. Mesmas fontes de fatos do curr�
 7. Formato: começar com `# Nome` e uma linha de contato; depois parágrafos simples. Gerar `md` + `pdf` com o mesmo script:
 
 ```bash
-python3 scripts/md_resume_to_pdf.py "out/Felipe_Tocchetto_<Cargo>_CoverLetter.md" "out/Felipe_Tocchetto_<Cargo>_CoverLetter.pdf"
+python3 scripts/md_resume_to_pdf.py "out/<NomeDoCandidato>_<Cargo>_CoverLetter.md" "out/<NomeDoCandidato>_<Cargo>_CoverLetter.pdf"
 ```
 
 ## Checklist final (antes de entregar)
@@ -99,4 +99,4 @@ python3 scripts/md_resume_to_pdf.py "out/Felipe_Tocchetto_<Cargo>_CoverLetter.md
 
 ## Naming
 
-`out/Felipe_Tocchetto_<Cargo>.md` + `.pdf` — sempre o nome dele, nunca o nome da empresa, para não ficar na cara que é tailored (regra dele em 2026-12-14). Vale inclusive para o arquivo que sobe nos formulários. Iterações: `_v2`, `_v3` (vale também para CoverLetter). Cover letter: `out/Felipe_Tocchetto_<Cargo>_CoverLetter.md` + `.pdf`.
+`out/<NomeDoCandidato>_<Cargo>.md` + `.pdf` — sempre o nome do candidato, nunca o nome da empresa, para não ficar na cara que é tailored. Vale inclusive para o arquivo que sobe nos formulários. Iterações: `_v2`, `_v3` (vale também para CoverLetter). Cover letter: `out/<NomeDoCandidato>_<Cargo>_CoverLetter.md` + `.pdf`.
