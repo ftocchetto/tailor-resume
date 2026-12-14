@@ -15,11 +15,12 @@ Gerador de currículos tailored + ATS-friendly (Markdown → PDF). Modo único: 
 
 - Veracidade absoluta: nunca inventar cargo, empresa, data, métrica, tecnologia, certificação ou idioma.
 - Idioma final = idioma da vaga.
-- Saída sempre dupla: `out/<Empresa>_<Cargo>_<PT|EN>.md` + `.pdf` via `scripts/md_resume_to_pdf.py`. Nunca entregar só o `.md`.
-- Cover letter só quando pedida: seguir `START.md` seção 8, salvar `out/<Empresa>_<Cargo>_CoverLetter_<PT|EN>.md` + `.pdf`.
+- Saída sempre dupla: `out/<NomeDoCandidato>_<Cargo>.md` + `.pdf` via `scripts/md_resume_to_pdf.py` — sempre o nome do candidato, nunca o nome da empresa, para não ficar na cara que é tailored, inclusive no arquivo que sobe nos formulários. Nunca entregar só o `.md`.
+- Cover letter só quando pedida: seguir `START.md` seção 8, salvar `out/<NomeDoCandidato>_<Cargo>_CoverLetter.md` + `.pdf`.
 - Todo output vem com: match score (alvo 80%+), keywords faltantes/adicionadas e check de requisitos eliminatórios.
 - 1 página preferencial, ATS-safe: sem tabelas, colunas, ícones, fotos, emojis. Cabeçalhos padrão. Cover letter: 1 página, 250–350 palavras, sem bullets.
 - Nunca sobrescrever arquivos em `out/`; iterar com sufixo `_v2`, `_v3`.
+- Resumo profissional: posicionamento sem o tempo total de experiência (regra do Felipe em 2026-11-23 — sem "21 anos" nem outros totais de anos no resumo; as datas dos cargos continuam). Manter a frase, só tirar o tempo.
 
 ## Comandos
 
