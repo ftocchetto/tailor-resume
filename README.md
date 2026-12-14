@@ -22,7 +22,7 @@ Depois peça ao agente:
 
 > Gere meu currículo para a vaga em `in/job.md` seguindo `START.md`.
 
-Resultado: `out/<Empresa>_<Cargo>_<PT|EN>.md` + `.pdf`, mais score, keywords e check de eliminatórios no chat.
+Resultado: `out/<NomeDoCandidato>_<Cargo>.md` + `.pdf` (sempre o nome do candidato, nunca o da empresa), mais score, keywords e check de eliminatórios no chat.
 
 ## Estrutura
 
