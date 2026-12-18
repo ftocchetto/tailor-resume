@@ -30,10 +30,16 @@ MD_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
 MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)")
 # Bare sites written without Markdown syntax, e.g. linkedin.com/in/name or example.cc.
 # The visible text stays exactly as written; only the PDF annotation is added.
+# Full hostname: consume every label so portfolio.company and example.co.uk are
+# never truncated to a listed suffix, and unlisted TLDs (example.info) match too.
+# Common file extensions are excluded so names like profile.md stay plain text.
+_FILE_EXTS = "md|pdf|py|js|ts|json|txt|docx?|xlsx?|pptx?|png|jpe?g|gif|svg|csv|html?|css|sh|ya?ml|toml"
 BARE_SITE_RE = re.compile(
-    r"(?<![\w@.-])((?:https?://|www\.)[^\s|)]+|(?:[a-z0-9-]+\.)+(?:com|cc|gg|co|io|dev|app|net|org|br)(?:/[^\s|)]*)?)",
+    r"(?<![\w@.-])((?:https?://|www\.)[^\s|)]+"
+    r"|(?:[a-z0-9-]+\.)+(?!(?:" + _FILE_EXTS + r")(?![a-z0-9-]))[a-z]{2,}(?:/[^\s|)]*)?)",
     re.IGNORECASE,
 )
+_MD_TOKEN_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)|\*\*(.+?)\*\*")
 
 
 def strip_md(s: str) -> str:
@@ -43,17 +49,41 @@ def strip_md(s: str) -> str:
     return s
 
 
-def extract_links(s: str) -> List[Tuple[str, str]]:
-    links = [(m.group(1), m.group(2)) for m in MD_LINK_RE.finditer(s)]
-    seen = {text.lower() for text, _ in links}
-    for m in BARE_SITE_RE.finditer(strip_md(s)):
-        text = m.group(1).rstrip(".,;")
-        if text.lower() in seen:
+def parse_text_and_links(s: str) -> Tuple[str, List[Tuple[int, int, str]]]:
+    """Strip Markdown, returning visible text plus (start, end, url) link spans.
+
+    Spans are offsets into the visible text, so a link label that wraps across
+    lines can still be annotated on every rendered fragment.
+    """
+    out: List[str] = []
+    links: List[Tuple[int, int, str]] = []
+    pos = 0
+    length = 0
+    for m in _MD_TOKEN_RE.finditer(s):
+        plain = s[pos:m.start()]
+        out.append(plain)
+        length += len(plain)
+        if m.group(1) is not None:  # [label](url)
+            label = MD_BOLD_RE.sub(r"\1", m.group(1))
+            links.append((length, length + len(label), m.group(2)))
+            out.append(label)
+            length += len(label)
+        else:  # **bold**
+            inner = MD_LINK_RE.sub(r"\1", m.group(3))
+            out.append(inner)
+            length += len(inner)
+        pos = m.end()
+    out.append(s[pos:])
+    text = "".join(out)
+    for m in BARE_SITE_RE.finditer(text):
+        raw = m.group(1)
+        trimmed = raw.rstrip(".,;:")
+        start, end = m.start(1), m.start(1) + len(trimmed)
+        if any(start < e and end > b for b, e, _ in links):
             continue
-        url = text if text.lower().startswith(("http://", "https://")) else f"https://{text}"
-        links.append((text, url))
-        seen.add(text.lower())
-    return links
+        url = trimmed if trimmed.lower().startswith(("http://", "https://")) else f"https://{trimmed}"
+        links.append((start, end, url))
+    return text, sorted(links)
 
 
 def wrap_text(text: str, font_name: str, font_size: float, max_width: float) -> List[str]:
@@ -79,6 +109,39 @@ def wrap_text(text: str, font_name: str, font_size: float, max_width: float) -> 
     return lines
 
 
+def wrap_lines(text, font_name, font_size, max_width):
+    """Like wrap_text, but each line carries a char map into the original text.
+
+    Returns [(line, [original_index_or_None_per_char]), ...] so link spans can
+    be located on whichever line(s) their label wraps onto.
+    """
+    words = [(m.group(), m.start()) for m in re.finditer(r"\S+", text)]
+    if not words:
+        return [("", [])]
+    lines = []
+    current = []
+    for word, start in words:
+        trial = " ".join(w for w, _ in current + [(word, start)])
+        if stringWidth(trial, font_name, font_size) <= max_width or not current:
+            current.append((word, start))
+        else:
+            lines.append(current)
+            current = [(word, start)]
+    if current:
+        lines.append(current)
+    result = []
+    for group in lines:
+        line_parts, char_map = [], []
+        for i, (word, start) in enumerate(group):
+            if i:
+                line_parts.append(" ")
+                char_map.append(None)
+            line_parts.append(word)
+            char_map.extend(range(start, start + len(word)))
+        result.append(("".join(line_parts), char_map))
+    return result
+
+
 @dataclass
 class Style:
     font: str
@@ -91,7 +154,7 @@ class Style:
 class Block:
     kind: str  # title, contact, h2, job, bullet, para, spacer
     text: str
-    links: List[Tuple[str, str]] = None
+    links: List[Tuple[int, int, str]] = None
 
     def __post_init__(self):
         if self.links is None:
@@ -108,28 +171,34 @@ def parse_blocks(md_lines: Iterable[str]) -> List[Block]:
             continue
 
         if line.startswith("# "):
-            blocks.append(Block("title", strip_md(line[2:].strip()), extract_links(line)))
+            text, links = parse_text_and_links(line[2:].strip())
+            blocks.append(Block("title", text, links))
             continue
 
         if line.startswith("## "):
-            blocks.append(Block("h2", strip_md(line[3:].strip()), extract_links(line)))
+            text, links = parse_text_and_links(line[3:].strip())
+            blocks.append(Block("h2", text, links))
             continue
 
         if line.startswith("### "):
-            blocks.append(Block("job", strip_md(line[4:].strip()), extract_links(line)))
+            text, links = parse_text_and_links(line[4:].strip())
+            blocks.append(Block("job", text, links))
             continue
 
         if line.startswith("- "):
-            blocks.append(Block("bullet", strip_md(line[2:].strip()), extract_links(line)))
+            text, links = parse_text_and_links(line[2:].strip())
+            blocks.append(Block("bullet", text, links))
             continue
 
         # Job/header lines are bolded in the source (e.g., **Role** | Company | Dates)
         if line.lstrip().startswith("**") and "|" in line:
-            blocks.append(Block("job", strip_md(line.strip()), extract_links(line)))
+            text, links = parse_text_and_links(line.strip())
+            blocks.append(Block("job", text, links))
             continue
 
         # Everything else is a paragraph/contact line
-        blocks.append(Block("para", strip_md(line.strip()), extract_links(line)))
+        text, links = parse_text_and_links(line.strip())
+        blocks.append(Block("para", text, links))
 
     # Trim leading/trailing spacers
     while blocks and blocks[0].kind == "spacer":
@@ -223,18 +292,28 @@ def block_height(block: Block, content_width: float, body_size: float) -> float:
     return len(lines) * para_leading
 
 
-def draw_line_with_links(c, line, x, y, font, size, links):
+def draw_line_with_links(c, line, x, y, font, size, links, char_map=None):
     c.setFont(font, size)
     c.drawString(x, y, line)
-    for text, url in links:
-        idx = line.lower().find(text.lower())
-        if idx < 0:
+    if char_map is None:
+        char_map = list(range(len(line)))
+    for start, end, url in links:
+        idxs = [i for i, orig in enumerate(char_map) if orig is not None and start <= orig < end]
+        if not idxs:
             continue
-        lx = x + stringWidth(line[:idx], font, size)
-        lw = stringWidth(text, font, size)
-        c.linkURL(url, (lx, y - 2, lx + lw, y + size), relative=0)
-        c.setLineWidth(0.4)
-        c.line(lx, y - 1.5, lx + lw, y - 1.5)
+        # One annotation per contiguous fragment on this line.
+        groups = [[idxs[0]]]
+        for i in idxs[1:]:
+            if i <= groups[-1][-1] + 2:  # bridge the single space between words
+                groups[-1].append(i)
+            else:
+                groups.append([i])
+        for g in groups:
+            lx = x + stringWidth(line[: g[0]], font, size)
+            lw = stringWidth(line[g[0] : g[-1] + 1], font, size)
+            c.linkURL(url, (lx, y - 2, lx + lw, y + size), relative=0)
+            c.setLineWidth(0.4)
+            c.line(lx, y - 1.5, lx + lw, y - 1.5)
 
 
 def render_pdf(md_path: Path, pdf_path: Path) -> None:
@@ -295,8 +374,8 @@ def render_pdf(md_path: Path, pdf_path: Path) -> None:
             continue
 
         if b.kind == "job":
-            for line in wrap_text(b.text, "Helvetica-Bold", job_size, content_w):
-                draw_line_with_links(c, line, margin, y - job_size, "Helvetica-Bold", job_size, b.links)
+            for line, cmap in wrap_lines(b.text, "Helvetica-Bold", job_size, content_w):
+                draw_line_with_links(c, line, margin, y - job_size, "Helvetica-Bold", job_size, b.links, cmap)
                 y -= tight_leading
             y -= body * 0.25
             continue
@@ -306,15 +385,15 @@ def render_pdf(md_path: Path, pdf_path: Path) -> None:
             c.setFont("Helvetica", body)
             c.drawString(margin, y - body, "-")
             x = margin + bullet_indent
-            for i, line in enumerate(wrap_text(b.text, "Helvetica", body, content_w - bullet_indent)):
-                draw_line_with_links(c, line, x, y - body, "Helvetica", body, b.links)
+            for line, cmap in wrap_lines(b.text, "Helvetica", body, content_w - bullet_indent):
+                draw_line_with_links(c, line, x, y - body, "Helvetica", body, b.links, cmap)
                 y -= tight_leading
             continue
 
         # para
         c.setFont("Helvetica", body)
-        for line in wrap_text(b.text, "Helvetica", body, content_w):
-            draw_line_with_links(c, line, margin, y - body, "Helvetica", body, b.links)
+        for line, cmap in wrap_lines(b.text, "Helvetica", body, content_w):
+            draw_line_with_links(c, line, margin, y - body, "Helvetica", body, b.links, cmap)
             y -= para_leading
 
     c.showPage()
