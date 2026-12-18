@@ -27,7 +27,7 @@ from reportlab.pdfgen import canvas
 
 
 MD_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
-MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)")
+MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://(?:[^()\s]+|\([^()\s]*\))+)\)")
 # Bare sites written without Markdown syntax, e.g. linkedin.com/in/name or example.cc.
 # The visible text stays exactly as written; only the PDF annotation is added.
 # Full hostname: consume every label so portfolio.company and example.co.uk are
@@ -36,10 +36,10 @@ MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)")
 _FILE_EXTS = "md|pdf|py|js|ts|json|txt|docx?|xlsx?|pptx?|png|jpe?g|gif|svg|csv|html?|css|sh|ya?ml|toml"
 BARE_SITE_RE = re.compile(
     r"(?<![\w@.-])((?:https?://|www\.)[^\s|)]+"
-    r"|(?:[a-z0-9-]+\.)+(?!(?:" + _FILE_EXTS + r")(?![a-z0-9-]))[a-z]{2,}(?:/[^\s|)]*)?)",
+    r"|(?:[a-z0-9-]+\.)+(?!(?:" + _FILE_EXTS + r")(?![a-z0-9-]))[a-z]{2,}(?::\d+)?(?:/[^\s|)]*)?(?:\?[^\s|)]*)?(?:#[^\s|)]*)?)",
     re.IGNORECASE,
 )
-_MD_TOKEN_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)|\*\*(.+?)\*\*")
+_MD_TOKEN_RE = re.compile(r"\[([^\]]+)\]\((https?://(?:[^()\s]+|\([^()\s]*\))+)\)|\*\*(.+?)\*\*")
 
 
 def strip_md(s: str) -> str:
