@@ -41,6 +41,7 @@ scripts/md_resume_to_pdf.py  # conversor Markdown → PDF ATS-friendly
 - Idiomas de saída: PT-BR e EN (sempre o idioma da vaga).
 - ATS Brasil (Gupy, Vagas.com) e gringa (Greenhouse, Workday, Lever).
 - Regra de ouro: nada é inventado — sem métrica real, sem número no currículo.
+- Todo site/URL, incluindo contato e projetos, sai como link clicável no PDF, com texto visível limpo.
 
 ## Privacidade
 

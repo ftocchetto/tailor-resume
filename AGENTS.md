@@ -20,6 +20,7 @@ Gerador de currículos tailored + ATS-friendly (Markdown → PDF). Modo único: 
 - Todo output vem com: match score (alvo 80%+), keywords faltantes/adicionadas e check de requisitos eliminatórios.
 - 1 página preferencial, ATS-safe: sem tabelas, colunas, ícones, fotos, emojis. Cabeçalhos padrão. Cover letter: 1 página, 250–350 palavras, sem bullets.
 - Nunca sobrescrever arquivos em `out/`; iterar com sufixo `_v2`, `_v3`.
+- Links: todo site/URL do currículo é link clicável no PDF, incluindo a linha de contato (ex.: `[linkedin.com/in/<usuario>](https://www.linkedin.com/in/<usuario>/)`), sites de projetos e portfólio. Texto visível limpo e legível, sem sintaxe Markdown crua; conferir as anotações `/URI` do PDF gerado antes de entregar.
 - Resumo profissional: posicionamento sem o tempo total de experiência (regra do Felipe em 2026-11-23 — sem "21 anos" nem outros totais de anos no resumo; as datas dos cargos continuam). Manter a frase, só tirar o tempo.
 
 ## Comandos

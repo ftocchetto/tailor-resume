@@ -58,6 +58,8 @@ Sem `descricao_vaga`: análise fica genérica — avisar. Sem métricas por expe
 python3 scripts/md_resume_to_pdf.py "out/ARQUIVO.md" "out/ARQUIVO.pdf"
 ```
 
+Links: todo site/URL do currículo é link clicável no PDF, incluindo a linha de contato, sites de projetos e portfólio. No Markdown, escrever `[texto-legivel](https://url-completa)`; o PDF mostra só o texto legível, sem sintaxe Markdown crua. Sites escritos sem sintaxe também são linkados pelo renderer. Conferir as anotações `/URI` do PDF gerado.
+
 O script ajusta o font-size para caber em 1 página. Se estourar mesmo no mínimo, cortar antes de encolher: condensar experiências menos relevantes, nunca as P1.
 
 ## 7. Entrega
@@ -94,6 +96,7 @@ python3 scripts/md_resume_to_pdf.py "out/<NomeDoCandidato>_<Cargo>_CoverLetter.m
 - [ ] Bullets ação+escopo+resultado, ~50% com métrica real?
 - [ ] ATS-safe (coluna única, headers padrão, sem tabela/ícone/foto)?
 - [ ] `md` + `pdf` gerados em `out/` com naming correto?
+- [ ] Todo site/URL, incluindo contato, virou link clicável no PDF, com texto visível limpo e anotações `/URI` conferidas?
 - [ ] Nada inventado?
 - [ ] Cover letter (se pedida): gancho específico, 2–3 provas com métrica real, nenhum fato profissional fora do currículo, `md` + `pdf`?
 
