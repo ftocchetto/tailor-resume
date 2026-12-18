@@ -68,8 +68,9 @@ def parse_text_and_links(s: str) -> Tuple[str, List[Tuple[int, int, str]]]:
             links.append((length, length + len(label), m.group(2)))
             out.append(label)
             length += len(label)
-        else:  # **bold**
-            inner = MD_LINK_RE.sub(r"\1", m.group(3))
+        else:  # **bold** (may wrap a link: **[label](url)**)
+            inner, inner_links = parse_text_and_links(m.group(3))
+            links.extend((length + b, length + e, url) for b, e, url in inner_links)
             out.append(inner)
             length += len(inner)
         pos = m.end()
