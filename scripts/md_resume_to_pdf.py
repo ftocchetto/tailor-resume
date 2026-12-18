@@ -35,8 +35,8 @@ MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://(?:[^()\s]+|\([^()\s]*\))+)\)"
 # Common file extensions are excluded so names like profile.md stay plain text.
 _FILE_EXTS = "md|pdf|py|js|ts|json|txt|docx?|xlsx?|pptx?|png|jpe?g|gif|svg|csv|html?|css|sh|ya?ml|toml"
 BARE_SITE_RE = re.compile(
-    r"(?<![\w@.-])((?:https?://|www\.)[^\s|)]+"
-    r"|(?:[a-z0-9-]+\.)+(?!(?:" + _FILE_EXTS + r")(?![a-z0-9-]))[a-z]{2,}(?::\d+)?(?:/[^\s|)]*)?(?:\?[^\s|)]*)?(?:#[^\s|)]*)?)",
+    r"(?<![\w@.-])((?:https?://|www\.)(?:[^\s|()]|\([^\s|()]*\))+"
+    r"|(?:[a-z0-9-]+\.)+(?!(?:" + _FILE_EXTS + r")(?![a-z0-9-]))[a-z]{2,}(?::\d+)?(?:/(?:[^\s|()]|\([^\s|()]*\))*)?(?:\?(?:[^\s|()]|\([^\s|()]*\))*)?(?:#(?:[^\s|()]|\([^\s|()]*\))*)?)",
     re.IGNORECASE,
 )
 _MD_TOKEN_RE = re.compile(r"\[([^\]]+)\]\((https?://(?:[^()\s]+|\([^()\s]*\))+)\)|\*\*(.+?)\*\*")
