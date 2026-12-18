@@ -27,12 +27,33 @@ from reportlab.pdfgen import canvas
 
 
 MD_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+MD_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)")
+# Bare sites written without Markdown syntax, e.g. linkedin.com/in/name or example.cc.
+# The visible text stays exactly as written; only the PDF annotation is added.
+BARE_SITE_RE = re.compile(
+    r"(?<![\w@.-])((?:https?://|www\.)[^\s|)]+|(?:[a-z0-9-]+\.)+(?:com|cc|gg|co|io|dev|app|net|org|br)(?:/[^\s|)]*)?)",
+    re.IGNORECASE,
+)
 
 
 def strip_md(s: str) -> str:
     s = s.rstrip("\n")
+    s = MD_LINK_RE.sub(r"\1", s)
     s = MD_BOLD_RE.sub(r"\1", s)
     return s
+
+
+def extract_links(s: str) -> List[Tuple[str, str]]:
+    links = [(m.group(1), m.group(2)) for m in MD_LINK_RE.finditer(s)]
+    seen = {text.lower() for text, _ in links}
+    for m in BARE_SITE_RE.finditer(strip_md(s)):
+        text = m.group(1).rstrip(".,;")
+        if text.lower() in seen:
+            continue
+        url = text if text.lower().startswith(("http://", "https://")) else f"https://{text}"
+        links.append((text, url))
+        seen.add(text.lower())
+    return links
 
 
 def wrap_text(text: str, font_name: str, font_size: float, max_width: float) -> List[str]:
@@ -70,6 +91,11 @@ class Style:
 class Block:
     kind: str  # title, contact, h2, job, bullet, para, spacer
     text: str
+    links: List[Tuple[str, str]] = None
+
+    def __post_init__(self):
+        if self.links is None:
+            self.links = []
 
 
 def parse_blocks(md_lines: Iterable[str]) -> List[Block]:
@@ -82,28 +108,28 @@ def parse_blocks(md_lines: Iterable[str]) -> List[Block]:
             continue
 
         if line.startswith("# "):
-            blocks.append(Block("title", strip_md(line[2:].strip())))
+            blocks.append(Block("title", strip_md(line[2:].strip()), extract_links(line)))
             continue
 
         if line.startswith("## "):
-            blocks.append(Block("h2", strip_md(line[3:].strip())))
+            blocks.append(Block("h2", strip_md(line[3:].strip()), extract_links(line)))
             continue
 
         if line.startswith("### "):
-            blocks.append(Block("job", strip_md(line[4:].strip())))
+            blocks.append(Block("job", strip_md(line[4:].strip()), extract_links(line)))
             continue
 
         if line.startswith("- "):
-            blocks.append(Block("bullet", strip_md(line[2:].strip())))
+            blocks.append(Block("bullet", strip_md(line[2:].strip()), extract_links(line)))
             continue
 
         # Job/header lines are bolded in the source (e.g., **Role** | Company | Dates)
         if line.lstrip().startswith("**") and "|" in line:
-            blocks.append(Block("job", strip_md(line.strip())))
+            blocks.append(Block("job", strip_md(line.strip()), extract_links(line)))
             continue
 
         # Everything else is a paragraph/contact line
-        blocks.append(Block("para", strip_md(line.strip())))
+        blocks.append(Block("para", strip_md(line.strip()), extract_links(line)))
 
     # Trim leading/trailing spacers
     while blocks and blocks[0].kind == "spacer":
@@ -197,6 +223,20 @@ def block_height(block: Block, content_width: float, body_size: float) -> float:
     return len(lines) * para_leading
 
 
+def draw_line_with_links(c, line, x, y, font, size, links):
+    c.setFont(font, size)
+    c.drawString(x, y, line)
+    for text, url in links:
+        idx = line.lower().find(text.lower())
+        if idx < 0:
+            continue
+        lx = x + stringWidth(line[:idx], font, size)
+        lw = stringWidth(text, font, size)
+        c.linkURL(url, (lx, y - 2, lx + lw, y + size), relative=0)
+        c.setLineWidth(0.4)
+        c.line(lx, y - 1.5, lx + lw, y - 1.5)
+
+
 def render_pdf(md_path: Path, pdf_path: Path) -> None:
     blocks = parse_blocks(md_path.read_text(encoding="utf-8").splitlines(True))
 
@@ -239,15 +279,14 @@ def render_pdf(md_path: Path, pdf_path: Path) -> None:
             continue
 
         if b.kind == "title":
-            c.setFont("Helvetica-Bold", name_size)
-            c.drawCentredString(page_w / 2.0, y - name_size, b.text)
+            title_x = (page_w - stringWidth(b.text, "Helvetica-Bold", name_size)) / 2.0
+            draw_line_with_links(c, b.text, title_x, y - name_size, "Helvetica-Bold", name_size, b.links)
             y -= name_leading
             continue
 
         if b.kind == "h2":
-            c.setFont("Helvetica-Bold", h2_size)
             text = b.text.upper()
-            c.drawString(margin, y - h2_size, text)
+            draw_line_with_links(c, text, margin, y - h2_size, "Helvetica-Bold", h2_size, b.links)
             y -= h2_leading
             # underline
             c.setLineWidth(0.6)
@@ -256,9 +295,8 @@ def render_pdf(md_path: Path, pdf_path: Path) -> None:
             continue
 
         if b.kind == "job":
-            c.setFont("Helvetica-Bold", job_size)
             for line in wrap_text(b.text, "Helvetica-Bold", job_size, content_w):
-                c.drawString(margin, y - job_size, line)
+                draw_line_with_links(c, line, margin, y - job_size, "Helvetica-Bold", job_size, b.links)
                 y -= tight_leading
             y -= body * 0.25
             continue
@@ -269,14 +307,14 @@ def render_pdf(md_path: Path, pdf_path: Path) -> None:
             c.drawString(margin, y - body, "-")
             x = margin + bullet_indent
             for i, line in enumerate(wrap_text(b.text, "Helvetica", body, content_w - bullet_indent)):
-                c.drawString(x, y - body, line)
+                draw_line_with_links(c, line, x, y - body, "Helvetica", body, b.links)
                 y -= tight_leading
             continue
 
         # para
         c.setFont("Helvetica", body)
         for line in wrap_text(b.text, "Helvetica", body, content_w):
-            c.drawString(margin, y - body, line)
+            draw_line_with_links(c, line, margin, y - body, "Helvetica", body, b.links)
             y -= para_leading
 
     c.showPage()
